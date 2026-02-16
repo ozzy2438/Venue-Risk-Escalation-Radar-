@@ -51,8 +51,8 @@ def plot_lga_risk_bar(latest: pd.DataFrame, save_path: str = "reports/chart_lga_
             fontweight="bold" if row["tier1_count"] > 0 else "normal",
         )
 
-    ax.set_xlabel("Ortalama Urgency Score")
-    ax.set_title("LGA Bazında Risk Yoğunluğu — Top 15", fontweight="bold", fontsize=14)
+    ax.set_xlabel("Average Urgency Score")
+    ax.set_title("Regional Risk Concentration — Top 15 LGAs", fontweight="bold", fontsize=14)
     ax.invert_yaxis()
     ax.set_xlim(0, lga_agg["avg_urgency"].max() * 1.4)
 
@@ -82,14 +82,14 @@ def plot_venue_trend(
     ax.plot(
         vd["Period"], vd["spend_per_egm"],
         marker="o", color="#2c3e50", linewidth=2, markersize=5,
-        label="Gerçek (spend/EGM)", zorder=3,
+        label="Actual (spend/EGM)", zorder=3,
     )
 
     # Baseline
     ax.plot(
         vd["Period"], vd["rolling_median"],
         linestyle="--", color="#95a5a6", linewidth=1.5,
-        label="6-Dönem Medyan Baseline", zorder=2,
+        label="6-Period Median Baseline", zorder=2,
     )
 
     # Anomaliler
@@ -113,6 +113,8 @@ def plot_venue_trend(
         fc = forecasts[forecasts["Venue"] == venue_name].copy()
         if len(fc) > 0:
             fc["ds"] = pd.to_datetime(fc["ds"])
+            fc["yhat"] = fc["yhat"].clip(lower=0)
+            fc["yhat_lower"] = fc["yhat_lower"].clip(lower=0)
             ax.plot(
                 fc["ds"], fc["yhat"],
                 marker="^", color="#2980b9", linewidth=2, linestyle="-.",
@@ -120,13 +122,14 @@ def plot_venue_trend(
             )
             ax.fill_between(
                 fc["ds"], fc["yhat_lower"], fc["yhat_upper"],
-                alpha=0.15, color="#2980b9", label="90% Güven Aralığı",
+                alpha=0.15, color="#2980b9", label="90% Confidence Band",
             )
 
-    ax.set_xlabel("Dönem")
+    ax.set_xlabel("Period")
     ax.set_ylabel("Spend per EGM (AUD)")
     ax.set_title(f"Venue Trend: {venue_name}", fontweight="bold", fontsize=13)
     ax.legend(loc="upper left", fontsize=8.5, framealpha=0.9)
+    ax.set_ylim(bottom=0)  # Spend/EGM cannot be negative
 
     plt.tight_layout()
     if save_path:

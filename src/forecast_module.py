@@ -16,19 +16,22 @@ def _forecast_prophet(venue_ts: pd.DataFrame, horizon: int) -> pd.DataFrame:
     from prophet import Prophet
 
     model = Prophet(
-        yearly_seasonality=True,
+        yearly_seasonality=False,       # Only 6 semi-annual points — not enough to fit year seasonality
         weekly_seasonality=False,
         daily_seasonality=False,
         changepoint_prior_scale=0.05,
         interval_width=0.90,
-        seasonality_mode="multiplicative",
+        seasonality_mode="additive",    # Additive prevents negative forecasts
     )
     model.fit(venue_ts[["ds", "y"]])
 
-    future = model.make_future_dataframe(periods=horizon, freq="MS")
+    future = model.make_future_dataframe(periods=horizon, freq="6MS")  # Semi-annual to match data
     forecast = model.predict(future)
 
-    return forecast[["ds", "yhat", "yhat_lower", "yhat_upper"]].tail(horizon)
+    result = forecast[["ds", "yhat", "yhat_lower", "yhat_upper"]].tail(horizon).copy()
+    result["yhat"] = result["yhat"].clip(lower=0)
+    result["yhat_lower"] = result["yhat_lower"].clip(lower=0)
+    return result
 
 
 def _forecast_arima(venue_ts: pd.DataFrame, horizon: int) -> pd.DataFrame:
@@ -40,11 +43,12 @@ def _forecast_arima(venue_ts: pd.DataFrame, horizon: int) -> pd.DataFrame:
     fitted = model.fit()
     pred = fitted.forecast(steps=horizon)
 
+    yhat = np.maximum(pred.values, 0)
     return pd.DataFrame({
         "ds": pred.index,
-        "yhat": pred.values,
-        "yhat_lower": pred.values * 0.85,
-        "yhat_upper": pred.values * 1.15,
+        "yhat": yhat,
+        "yhat_lower": yhat * 0.85,
+        "yhat_upper": yhat * 1.15,
     })
 
 
