@@ -17,7 +17,7 @@ A fully automated, weekly risk-prioritisation pipeline built on real VGCCC publi
 **Input:** VGCCC Gaming Expenditure data (venue-level + LGA-level)
 **Output:** Ranked action list — Tier 1 call today, Tier 2 watch this week, Tier 3 stable
 
-```
+```text
 VGCCC Open Data ──► ETL & Cleaning
                         │
               ┌─────────┴─────────┐
@@ -80,6 +80,70 @@ No magic numbers buried in code. No re-tuning when you switch datasets.
 | Tier 1 (act now) | **22 venues** (4.6%) |
 | Tier 2 (watch) | **75 venues** (15.5%) |
 | Tier 3 (stable) | **386 venues** (79.9%) |
+
+---
+
+## Dashboard
+
+### Regional Risk Heat Map
+
+![LGA Risk Chart](docs/chart_lga_risk.png)
+
+> **What you're looking at:** Top 15 LGAs ranked by average urgency score across their venues. Colour intensity signals risk concentration — dark red = highest. Each bar shows the number of venues in that region and flags any Tier 1 escalations in red. Shire of Colac-Otway, City of Whittlesea, and Rural City of Mildura lead this cycle, with Mildura carrying the highest Tier 1 count (3 venues).
+
+---
+
+### Venue-Level Spend Trend — Top Flagged Venues
+
+Each chart below shows a single venue's **spend per EGM** over time: solid line = actuals, dashed = 6-period rolling median baseline, red dots = flagged anomalies (|z| > 3), blue dashes = Prophet/ARIMA forecast with 90% confidence band.
+
+<table>
+<tr>
+<td width="50%">
+
+**Dorset Gardens Hotel** · City of Maroondah · Tier 1
+
+![Venue Trend 1](docs/chart_venue_trend_1.png)
+
+Stable spend history throughout 2022–2024. Peer Z-score elevated (5.4) — this venue is outperforming its LGA peers, flagging a potential activity shift relative to the regional baseline.
+
+</td>
+<td width="50%">
+
+**Morwell Bowling Club** · City of Latrobe · Tier 1
+
+![Venue Trend 2](docs/chart_venue_trend_2.png)
+
+Two confirmed self-anomalies: z = −17.4 (Jul 2024) and z = −6.1 (Jan 2025) — back-to-back significant drops in spend/EGM. This is the clearest escalation signal in the dataset this cycle.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+**The Chase Hotel** · City of Whitehorse · Tier 1
+
+![Venue Trend 3](docs/chart_venue_trend_3.png)
+
+Flat historical baseline with elevated peer Z-score (3.7). The venue's spend/EGM sits above regional peers across multiple periods, warranting a closer look at machine mix and customer concentration.
+
+</td>
+<td width="50%">
+
+#### How to read these charts
+
+| Element | Meaning |
+| ------- | ------- |
+| Dark line | Actual spend per EGM each period |
+| Dashed line | Rolling 6-period median (your baseline) |
+| Red dot | Anomaly — z-score exceeds ±3 |
+| z = value | How many standard deviations from baseline |
+| Blue dashes | Forecast (Prophet / ARIMA fallback) |
+| Blue band | 90% confidence interval |
+
+</td>
+</tr>
+</table>
 
 ---
 
